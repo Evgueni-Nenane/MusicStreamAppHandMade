@@ -5,7 +5,7 @@
         
         public function inserir($utilizador) {
             $conn = Connection::connectionDB();
-            $sql = "INSERT INTO Utilizador (Nome, Apelido, UserName, Genero, Perfil, Email, Contacto, Senha, Primeiro_Acesso, foto, foto_tipo " . "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            $sql = "INSERT INTO Utilizador (Nome, Apelido, UserName, Genero, Perfil, Email, Contacto, Senha, Primeiro_Acesso, foto, foto_tipo) " . "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
             $stmt = $conn->prepare($sql);
 
@@ -62,7 +62,7 @@
             if ($temNovaFoto) {
                 $sql = "UPDATE Utilizador SET foto = ?, foto_tipo = ?, Perfil = ?, Email = ?, Contacto = ? WHERE Codigo_User = ?";
             } else {
-                $sql = "UPDATE Utilizador SET Perfil = ?, Email = ?, Contacto = ?, WHERE Codigo_User = ?"; 
+                $sql = "UPDATE Utilizador SET Perfil = ?, Email = ?, Contacto = ? WHERE Codigo_User = ?"; 
             }
 
             $stmt = $conn->prepare($sql);
@@ -125,9 +125,9 @@
             . "FROM Utilizador "
             . "INNER JOIN NivelAcesso ON Utilizador.Perfil = NivelAcesso.CodigoNivel";
 
-            $resultSet = $conn->query($sql)->fetch_assoc();
+            $query = $conn->query($sql);
             
-            while ($resultSet) {
+            while ($resultSet = $query->fetch_assoc) {
                 // TODO Role Management using RBAC
                 $perfil = 'perfil';
                 $utilizadores[] = new Utilizador(
@@ -138,7 +138,7 @@
                     genero: $resultSet['Genero'],
                     perfil: $perfil,
                     email: $resultSet['Email'],
-                    contacto: $resultSet['contacto']
+                    contacto: $resultSet['Contacto']
                 );
             }
 
@@ -172,7 +172,7 @@
                     genero: $resultSet['Genero'],
                     perfil: $perfil,
                     email: $resultSet['Email'],
-                    contacto: $resultSet['contacto']
+                    contacto: $resultSet['Contacto']
                 );
                 return $utilizador;
             } catch (mysqli_sql_exception $e) {
@@ -201,11 +201,11 @@
             }
         }
 
-        public function resetarSenha($codigoUtilizador, $novaSenha) {
+        public function resetarSenha($codigoUtilizador, $novaPassword) {
             $conn = Connection::connectionDB();
             $sql = "UPDATE Utilizador SET Senha = ?, Primeiro_Acesso = 1 WHERE Codigo_User = ?";
             $stmt = $conn->prepare($sql);
-            $stmt->bind_param('i', $codigoUtilizador);
+            $stmt->bind_param('si',$novaPassword, $codigoUtilizador);
 
             try {
                 $stmt->execute();
