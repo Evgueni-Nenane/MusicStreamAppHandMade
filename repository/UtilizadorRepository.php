@@ -1,4 +1,5 @@
 <?php
+    require_once __DIR__ . '/../model/Utilizador.php';
     require_once __DIR__ . '/Connection.php';
 
     class UtilizadorRepository {
@@ -127,7 +128,7 @@
 
             $query = $conn->query($sql);
             
-            while ($resultSet = $query->fetch_assoc) {
+            while ($resultSet = $query->fetch_assoc()) {
                 // TODO Role Management using RBAC
                 $perfil = 'perfil';
                 $utilizadores[] = new Utilizador(
