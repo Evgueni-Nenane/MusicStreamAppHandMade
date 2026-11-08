@@ -48,5 +48,172 @@
                 return false;
             }
         }
+
+        public function atualizar($utilizador) {
+            $conn = Connection::connectionDB();
+
+            $codigoUtilizador = $utilizador->getCodigo();
+
+            $foto = $utilizador->getFoto();
+            $fotoTipo = $utilizador->getFotoTipo();
+            $temNovaFoto = ($foto !== null && $foto !== '');
+
+
+            if ($temNovaFoto) {
+                $sql = "UPDATE Utilizador SET foto = ?, foto_tipo = ?, Perfil = ?, Email = ?, Contacto = ? WHERE Codigo_User = ?";
+            } else {
+                $sql = "UPDATE Utilizador SET Perfil = ?, Email = ?, Contacto = ?, WHERE Codigo_User = ?"; 
+            }
+
+            $stmt = $conn->prepare($sql);
+
+            $perfil = $utilizador->getPerfil()->getCodigoNivel();
+            $email = $utilizador->getEmail();
+            $contacto = $utilizador->getContacto();
+
+            if ($temNovaFoto) {
+                $parametroFoto = null;
+                $stmt->bind_param('bsissi', $parametroFoto, $fotoTipo, $perfil, $email, $contacto, $codigoUtilizador);
+
+                $stmt->send_long_data(0, $foto);
+
+            } else {
+                $stmt->bind_param('issi', $perfil, $email, $contacto, $codigoUtilizador);
+            }
+
+            try {
+                $stmt->execute();
+                return true;
+
+            } catch(mysqli_sql_exception $e) {
+                return false;
+            }
+        }
+
+        public function buscarFoto($codigoUtilizador) {
+            $conn = Connection::connectionDB();
+            $sql = "SELECT foto, foto_tipo FROM Utilizador WHERE Codigo_User = ?";
+            $stmt = $conn->prepare($sql);
+
+            $stmt->bind_param('i', $codigoUtilizador);
+
+            try {
+                $stmt->execute();
+
+                $resultSet = $stmt->get_result()->fetch_assoc();
+
+                if (!$resultSet || $resultSet['foto'] === null || $resultSet['foto'] === '') {
+                    return null;
+                }
+
+                $tipo = $resultSet['foto_tipo'];
+                if ($tipo === null || $tipo === '') {
+                    $info = @getimagesizefromstring($resultSet['foto']);
+                    $tipo = $info ? $info['mime'] : 'application/octet-stream';
+                }
+
+                return ['dados' => $resultSet['foto'], 'tipo' => $tipo];
+            } catch (mysqli_sql_exception $e) {
+                return [];
+            }
+        }
+
+        public function listarTodos() {
+            $utilizadores = [];
+            $conn = Connection::connectionDB();
+            $sql = "SELECT Codigo_User, Nome, Apelido, UserName, Genero, Email, Contacto, NomeNivel, Utilizador.Perfil "
+            . "FROM Utilizador "
+            . "INNER JOIN NivelAcesso ON Utilizador.Perfil = NivelAcesso.CodigoNivel";
+
+            $resultSet = $conn->query($sql)->fetch_assoc();
+            
+            while ($resultSet) {
+                // TODO Role Management using RBAC
+                $perfil = 'perfil';
+                $utilizadores[] = new Utilizador(
+                    codigo: $resultSet['Codigo_User'],
+                    nome: $resultSet['Nome'],
+                    apelido: $resultSet['Apelido'],
+                    username: $resultSet['UserName'],
+                    genero: $resultSet['Genero'],
+                    perfil: $perfil,
+                    email: $resultSet['Email'],
+                    contacto: $resultSet['contacto']
+                );
+            }
+
+            return $utilizadores;
+        }
+
+        public function buscarPorId($codigoUtilizador) {
+            $conn = Connection::connectionDB();
+            $sql = "SELECT Codigo_User, Nome, Apelido, UserName, Genero, Email, Contacto, NomeNivel, CodigoNivel "
+            . "FROM Utilizador "
+            . "INNER JOIN NivelAcesso ON Utilizador.Perfil = NivelAcesso.CodigoNivel "
+            . "WHERE Codigo_User = ?";
+            
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param('i', $codigoUtilizador);
+            
+            try {
+                $stmt->execute();
+                $resultSet = $stmt->get_result()->fetch_assoc();
+
+                if (!$resultSet) {
+                    return null;
+                }
+
+                $perfil = 'Perfil';
+                $utilizador = new Utilizador(
+                    codigo: $resultSet['Codigo_User'],
+                    nome: $resultSet['Nome'],
+                    apelido: $resultSet['Apelido'],
+                    username: $resultSet['UserName'],
+                    genero: $resultSet['Genero'],
+                    perfil: $perfil,
+                    email: $resultSet['Email'],
+                    contacto: $resultSet['contacto']
+                );
+                return $utilizador;
+            } catch (mysqli_sql_exception $e) {
+                // TODO Structured Logs For IT Suport
+                return null;
+            }
+        }
+
+        public function remover($codigoUtilizador) {
+            $conn = Connection::connectionDB();
+
+            if ($this->buscarPorId($codigoUtilizador) === null) {
+                return false;
+            }
+
+            $sql = "DELETE FROM Utilizador WHERE Codigo_User = ?";
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param('i', $codigoUtilizador);
+
+            try {
+                $stmt->execute();
+                return true;
+            } catch (mysqli_sql_exception $e) {
+                // TODO Structured Logs For IT Suport
+                return false;
+            }
+        }
+
+        public function resetarSenha($codigoUtilizador, $novaSenha) {
+            $conn = Connection::connectionDB();
+            $sql = "UPDATE Utilizador SET Senha = ?, Primeiro_Acesso = 1 WHERE Codigo_User = ?";
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param('i', $codigoUtilizador);
+
+            try {
+                $stmt->execute();
+                return $stmt->affected_rows > 0;
+            } catch (mysqli_sql_exception $e) {
+                // TODO Structured Logs For IT Suport
+                return false;
+            }
+        }
     }
 ?>
