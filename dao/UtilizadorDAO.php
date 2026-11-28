@@ -197,6 +197,39 @@
             }
         }
 
+        public function buscarHashSenha($codigoUtilizador): ?string {
+            $sql = "SELECT Senha FROM Utilizador WHERE Codigo_User = ?";
+            $stmt = $this->conn->prepare($sql);
+            $stmt->bind_param('i', $codigoUtilizador);
+
+            try {
+                $stmt->execute();
+                $linha = $stmt->get_result()->fetch_assoc();
+
+                return $linha ? $linha['Senha'] : null;
+            } catch (mysqli_sql_exception $e) {
+                error_log('[UtilizadorDAO::buscarHashSenha] ' . $e->getMessage());
+                return null;
+            }
+        }
+
+        public function definirSenha($codigoUtilizador, $novaPassword, $primeiroAcesso = 0): bool {
+            $sql = "UPDATE Utilizador
+                    SET Senha = ?, Primeiro_Acesso = ?
+                    WHERE Codigo_User = ?";
+
+            $primeiroAcesso = $primeiroAcesso ? 1 : 0;
+            $stmt = $this->conn->prepare($sql);
+            $stmt->bind_param('sii', $novaPassword, $primeiroAcesso, $codigoUtilizador);
+
+            try {
+                return $stmt->execute();
+            } catch (mysqli_sql_exception $e) {
+                error_log('[UtilizadorDAO::definirSenha] ' . $e->getMessage());
+                return false;
+            }
+        }
+
         /**
          * Login: devolve Senha e Primeiro_Acesso, que faltavam no
          * SELECT original. Sem eles, password_verify() recebia null.
