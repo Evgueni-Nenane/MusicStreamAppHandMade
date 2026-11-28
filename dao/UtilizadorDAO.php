@@ -2,13 +2,14 @@
     require_once __DIR__ . '/../model/Utilizador.php';
     require_once __DIR__ . '/Connection.php';
 
-    class UtilizadorRepository {
-        
+    class UtilizadorDAO {
+
+        private $conn = Connection::connectionDB();
+
         public function inserir($utilizador) {
-            $conn = Connection::connectionDB();
             $sql = "INSERT INTO Utilizador (Nome, Apelido, UserName, Genero, Perfil, Email, Contacto, Senha, Primeiro_Acesso, foto, foto_tipo) " . "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-            $stmt = $conn->prepare($sql);
+            $stmt = $this->conn->prepare($sql);
 
             $nome = $utilizador->getNome();
             $apelido = $utilizador->getApelido();
@@ -51,8 +52,7 @@
         }
 
         public function atualizar($utilizador) {
-            $conn = Connection::connectionDB();
-
+            
             $codigoUtilizador = $utilizador->getCodigo();
 
             $foto = $utilizador->getFoto();
@@ -66,7 +66,7 @@
                 $sql = "UPDATE Utilizador SET Perfil = ?, Email = ?, Contacto = ? WHERE Codigo_User = ?"; 
             }
 
-            $stmt = $conn->prepare($sql);
+            $stmt = $this->conn->prepare($sql);
 
             $perfil = $utilizador->getPerfil()->getCodigoNivel();
             $email = $utilizador->getEmail();
@@ -92,9 +92,8 @@
         }
 
         public function buscarFoto($codigoUtilizador) {
-            $conn = Connection::connectionDB();
             $sql = "SELECT foto, foto_tipo FROM Utilizador WHERE Codigo_User = ?";
-            $stmt = $conn->prepare($sql);
+            $stmt = $this->conn->prepare($sql);
 
             $stmt->bind_param('i', $codigoUtilizador);
 
@@ -121,12 +120,12 @@
 
         public function listarTodos() {
             $utilizadores = [];
-            $conn = Connection::connectionDB();
+
             $sql = "SELECT Codigo_User, Nome, Apelido, UserName, Genero, Email, Contacto, NomeNivel, Utilizador.Perfil "
             . "FROM Utilizador "
             . "INNER JOIN NivelAcesso ON Utilizador.Perfil = NivelAcesso.CodigoNivel";
 
-            $query = $conn->query($sql);
+            $query = $this->conn->query($sql);
             
             while ($resultSet = $query->fetch_assoc()) {
                 // TODO Role Management using RBAC
@@ -147,13 +146,12 @@
         }
 
         public function buscarPorId($codigoUtilizador) {
-            $conn = Connection::connectionDB();
             $sql = "SELECT Codigo_User, Nome, Apelido, UserName, Genero, Email, Contacto, NomeNivel, CodigoNivel "
             . "FROM Utilizador "
             . "INNER JOIN NivelAcesso ON Utilizador.Perfil = NivelAcesso.CodigoNivel "
             . "WHERE Codigo_User = ?";
             
-            $stmt = $conn->prepare($sql);
+            $stmt = $this->conn->prepare($sql);
             $stmt->bind_param('i', $codigoUtilizador);
             
             try {
@@ -183,14 +181,13 @@
         }
 
         public function remover($codigoUtilizador) {
-            $conn = Connection::connectionDB();
 
             if ($this->buscarPorId($codigoUtilizador) === null) {
                 return false;
             }
 
             $sql = "DELETE FROM Utilizador WHERE Codigo_User = ?";
-            $stmt = $conn->prepare($sql);
+            $stmt = $this->conn->prepare($sql);
             $stmt->bind_param('i', $codigoUtilizador);
 
             try {
@@ -203,9 +200,8 @@
         }
 
         public function resetarSenha($codigoUtilizador, $novaPassword) {
-            $conn = Connection::connectionDB();
             $sql = "UPDATE Utilizador SET Senha = ?, Primeiro_Acesso = 1 WHERE Codigo_User = ?";
-            $stmt = $conn->prepare($sql);
+            $stmt = $this->conn->prepare($sql);
             $stmt->bind_param('si',$novaPassword, $codigoUtilizador);
 
             try {
@@ -214,6 +210,39 @@
             } catch (mysqli_sql_exception $e) {
                 // TODO Structured Logs For IT Suport
                 return false;
+            }
+        }
+
+        public function encontrarPorEmail($email): ?Utilizador {
+            $sql = "SELECT Codigo_User, Nome, Apelido, UserName, Genero, Email, Contacto, NomeNivel, CodigoNivel "
+            . "FROM Utilizador "
+            . "INNER JOIN NivelAcesso ON Utilizador.Perfil = NivelAcesso.CodigoNivel "
+            . "WHERE Email = ?";
+
+            $stmt = $this->conn->prepare($sql);
+            $stmt->bind_param('s', $email);
+
+            try {
+                $stmt->execute();
+                $resultSet = $stmt->get_result()->fetch_assoc();
+
+                $perfil = 'Perfil';
+                $utilizador = new Utilizador(
+                    codigo: $resultSet['Codigo_User'],
+                    nome: $resultSet['Nome'],
+                    apelido: $resultSet['Apelido'],
+                    username: $resultSet['UserName'],
+                    genero: $resultSet['Genero'],
+                    perfil: $perfil,
+                    email: $resultSet['Email'],
+                    contacto: $resultSet['Contacto']
+                );
+
+                return $utilizador;
+            } catch (mysqli_sql_exception $e) {
+                // TODO Better logs management;
+
+                return;
             }
         }
     }
