@@ -90,7 +90,7 @@
             return $this->email;
         }
         public function setEmail($email) {
-            return $this->email;
+            return $this->email = $email;
         }
         
          public function getContacto() {

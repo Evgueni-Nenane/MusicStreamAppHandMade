@@ -4,7 +4,7 @@
 
         public static function hashPassword($password): ?string {
             if (!$password) {
-                return;
+                return null;
             }
 
             $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
