@@ -10,8 +10,8 @@
 
         private $conn;
 
-        public function __construct($conn = null) {
-            $this->conn = $conn ?? Connection::connectionDB();
+        public function __construct() {
+            $this->conn = Connection::connectionDB();
         }
 
         /** @return NivelAcesso[] */
@@ -41,15 +41,6 @@
             $linha = $stmt->get_result()->fetch_assoc();
 
             return $linha ? $this->hidratar($linha) : null;
-        }
-
-        public function contarUtilizadores(int $codigoNivel): int {
-            $sql = "SELECT COUNT(*) AS total FROM Utilizador WHERE Perfil = ?";
-            $stmt = $this->conn->prepare($sql);
-            $stmt->bind_param('i', $codigoNivel);
-            $stmt->execute();
-
-            return (int) $stmt->get_result()->fetch_assoc()['total'];
         }
 
         private function hidratar(array $linha): NivelAcesso {

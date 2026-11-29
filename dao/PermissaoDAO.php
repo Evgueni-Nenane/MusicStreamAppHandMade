@@ -10,8 +10,8 @@
 
         private $conn;
 
-        public function __construct($conn = null) {
-            $this->conn = $conn ?? Connection::connectionDB();
+        public function __construct() {
+            $this->conn = Connection::connectionDB();
         }
 
         /** @return Permissao[] */
@@ -56,73 +56,6 @@
             }
 
             return $chaves;
-        }
-
-        public function buscarPorChave(string $chave): ?Permissao {
-            $sql = "SELECT CodigoPermissao, ChavePermissao, Modulo, Descricao, Sistema
-                    FROM Permissao
-                    WHERE ChavePermissao = ?";
-
-            $stmt = $this->conn->prepare($sql);
-            $stmt->bind_param('s', $chave);
-            $stmt->execute();
-            $linha = $stmt->get_result()->fetch_assoc();
-
-            return $linha ? $this->hidratar($linha) : null;
-        }
-
-        /** @return int[] códigos das permissões de um perfil */
-        public function codigosPorNivel(int $codigoNivel): array {
-            $sql = "SELECT CodigoPermissao
-                    FROM NivelPermissao
-                    WHERE CodigoNivel = ?
-                    ORDER BY CodigoPermissao";
-
-            $stmt = $this->conn->prepare($sql);
-            $stmt->bind_param('i', $codigoNivel);
-            $stmt->execute();
-
-            $resultado = $stmt->get_result();
-            $codigos = [];
-
-            while ($linha = $resultado->fetch_assoc()) {
-                $codigos[] = (int) $linha['CodigoPermissao'];
-            }
-
-            return $codigos;
-        }
-
-        /**
-         * Substitui atomicamente a matriz de um perfil.
-         *
-         * @param int[] $codigosPermissao
-         */
-        public function substituirPorNivel(int $codigoNivel, array $codigosPermissao): bool {
-            $this->conn->begin_transaction();
-
-            try {
-                $stmt = $this->conn->prepare("DELETE FROM NivelPermissao WHERE CodigoNivel = ?");
-                $stmt->bind_param('i', $codigoNivel);
-                $stmt->execute();
-
-                if ($codigosPermissao !== []) {
-                    $stmt = $this->conn->prepare(
-                        "INSERT INTO NivelPermissao (CodigoNivel, CodigoPermissao) VALUES (?, ?)"
-                    );
-
-                    foreach (array_unique(array_map('intval', $codigosPermissao)) as $codigoPermissao) {
-                        $stmt->bind_param('ii', $codigoNivel, $codigoPermissao);
-                        $stmt->execute();
-                    }
-                }
-
-                $this->conn->commit();
-                return true;
-            } catch (mysqli_sql_exception $e) {
-                $this->conn->rollback();
-                error_log('[PermissaoDAO::substituirPorNivel] ' . $e->getMessage());
-                return false;
-            }
         }
 
         private function hidratar(array $linha): Permissao {

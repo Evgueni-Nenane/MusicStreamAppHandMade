@@ -1,19 +1,8 @@
-<?php
-
+<?php 
     class Sessao {
-
+        
         public static function iniciar() {
             if (session_status() === PHP_SESSION_NONE) {
-                $seguro = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-
-                session_set_cookie_params([
-                    'lifetime' => 0,
-                    'path'     => '/',
-                    'secure'   => $seguro,
-                    'httponly' => true,
-                    'samesite' => 'Lax',
-                ]);
-
                 session_start();
             }
         }
