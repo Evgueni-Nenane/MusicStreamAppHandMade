@@ -1,4 +1,4 @@
-/*
+    /*
  * Cliente AJAX da API.
  *
  * Todos os pedidos passam por aqui para que o endereço base e os cabeçalhos
