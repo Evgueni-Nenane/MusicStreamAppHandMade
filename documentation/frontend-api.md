@@ -3,8 +3,8 @@
 O frontend deixou de ser PHP. As páginas são HTML + Bootstrap + jQuery e não
 têm dados embutidos: tudo o que é dinâmico chega por AJAX.
 
-> As rotas `/api/v1/...` descritas aqui ainda não estão implementadas. Este
-> documento é o contrato que a próxima fase tem de cumprir.
+As rotas `/api/v1/...` descritas aqui já estão implementadas em
+`public/index.php`.
 
 ## Estrutura
 
@@ -32,8 +32,12 @@ O cliente usa o endereço absoluto `/api/v1`. Por isso o frontend e a API têm d
 estar na mesma origem. Em desenvolvimento, a partir da raiz do projeto:
 
 ```bash
-php -S 127.0.0.1:8080
+php -S 127.0.0.1:8080 router.php
 ```
+
+O `router.php` serve os ficheiros estáticos de `view/` e encaminha tudo o resto
+para o front controller `public/index.php`. Também bloqueia ficheiros `.php` e
+pastas fora de `view/` e `public/`.
 
 Depois abrir:
 
@@ -159,6 +163,7 @@ Exige sessão. Termina a sessão e devolve `204` sem corpo.
 |---|---|---|
 | `GET` | `/api/v1/instrumentos?q=` | `instrumentos.ler` |
 | `POST` | `/api/v1/instrumentos` | `instrumentos.criar` |
+| `PUT` | `/api/v1/instrumentos` | `instrumentos.editar` |
 | `DELETE` | `/api/v1/instrumentos?codigo=` | `instrumentos.remover` |
 
 ### `GET /api/v1/instrumentos`
@@ -173,7 +178,7 @@ Exige sessão. Termina a sessão e devolve `204` sem corpo.
 }
 ```
 
-O parâmetro `q` é opcional e filtra por código ou nome.
+O parâmetro `q` é opcional e filtra por nome, sem distinguir maiúsculas.
 
 ### `POST /api/v1/instrumentos`
 
@@ -196,14 +201,48 @@ Resposta `422`:
 {
   "ok": false,
   "erro": "DADOS_INVALIDOS",
-  "mensagem": "O nome do instrumento é obrigatório.",
-  "detalhes": { "nome": "O nome do instrumento é obrigatório." }
+  "mensagem": "Corrija os campos indicados.",
+  "detalhes": { "nome": "O nome deve ter pelo menos 2 caracteres." }
 }
 ```
+
+Resposta `409` quando o nome já existe:
+
+```json
+{
+  "ok": false,
+  "erro": "JA_EXISTE",
+  "mensagem": "Já existe um instrumento com este nome.",
+  "detalhes": { "nome": "Já existe um instrumento com este nome." }
+}
+```
+
+### `PUT /api/v1/instrumentos`
+
+Atualiza o nome de um instrumento existente. O código vai no corpo, porque o
+`Router` compara caminhos exatos e não suporta `/instrumentos/{codigo}`.
+
+```json
+{ "codigo": 8, "nome": "Viola" }
+```
+
+Resposta `200`:
+
+```json
+{
+  "ok": true,
+  "dados": { "codigo": 8, "nome": "Viola" }
+}
+```
+
+- `404 NAO_ENCONTRADO` se o instrumento não existir.
+- `409 JA_EXISTE` se o novo nome colidir com outro instrumento.
+- `422 DADOS_INVALIDOS` se o código ou o nome forem inválidos.
 
 ### `DELETE /api/v1/instrumentos?codigo=8`
 
 - `204` sem corpo em caso de sucesso.
+- `404 NAO_ENCONTRADO` se o instrumento não existir.
 - `409 EM_USO` se o instrumento estiver associado a músicos.
 
 ## Códigos de estado
@@ -216,9 +255,9 @@ Resposta `422`:
 | `400` | JSON inválido | Mostra a mensagem |
 | `401` | Sem sessão | Vai para `login.html` |
 | `403` | Sem permissão | Alerta e não insiste |
-| `404` | Rota não encontrada | A página avisa que a API não está disponível |
+| `404` | Rota ou recurso não encontrado | Mostra a mensagem |
 | `405` | Método errado | Mostra a mensagem |
-| `409` | Conflito (registo em uso) | Mostra a mensagem |
+| `409` | Conflito (nome duplicado ou registo em uso) | Mostra a mensagem |
 | `422` | Validação | Mostra os erros do formulário |
 | `500` | Erro interno | Mensagem genérica |
 
@@ -250,7 +289,7 @@ Assim um nome como `<img src=x onerror=...>` aparece como texto e não executa.
 
 ## O que ainda não existe
 
-- Rotas e controllers da API.
 - Endpoints das restantes páginas (discos, artistas, géneros, produção, logs).
 - Página de erro para pedidos que não são AJAX.
-- Parâmetros dinâmicos no `Router`; por isso a remoção usa `?codigo=`.
+- Parâmetros dinâmicos no `Router`; por isso a atualização usa o código no
+  corpo e a remoção usa `?codigo=`.

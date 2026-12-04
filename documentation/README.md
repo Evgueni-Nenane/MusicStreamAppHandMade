@@ -14,8 +14,20 @@ Esta pasta explica a camada HTTP e o frontend AJAX do projeto.
 | `Request`, `Response`, `HttpException` e `Router` | Feito |
 | Pipeline e middlewares | Feito |
 | Frontend de login e instrumentos em HTML + AJAX | Feito |
-| Rotas e controllers da API | Ainda não implementados |
+| Rotas e controllers de auth e instrumentos | Feito |
+| Serviço de instrumentos e auditoria em `Logs` | Feito |
+| Router de desenvolvimento (`router.php`) | Feito |
 
-As páginas chamam `/api/v1/...`, mas essas rotas só existirão na próxima fase.
-Até lá, o login mostra um erro e a página de instrumentos avisa que a API não
-está disponível.
+## Como correr
+
+A partir da raiz do projeto:
+
+```bash
+php -S 127.0.0.1:8080 router.php
+```
+
+Depois abrir `http://127.0.0.1:8080/view/pages/login.html`.
+
+O `router.php` serve os estáticos de `view/` e encaminha `/api/v1/...` para
+`public/index.php`. Sem ele, o servidor embutido do PHP não encontra as rotas
+da API.

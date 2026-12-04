@@ -107,6 +107,11 @@ $router->post('/api/v1/instrumentos', [InstrumentoController::class, 'criar'], [
     new PermissionMiddleware('instrumentos.criar'),
 ]);
 
+$router->put('/api/v1/instrumentos', [InstrumentoController::class, 'atualizar'], [
+    new AuthMiddleware(),
+    new PermissionMiddleware('instrumentos.editar'),
+]);
+
 $router->delete('/api/v1/instrumentos', [InstrumentoController::class, 'remover'], [
     new AuthMiddleware(),
     new PermissionMiddleware('instrumentos.remover'),
@@ -116,9 +121,13 @@ $resposta = $router->dispatch(Request::fromGlobals());
 $resposta->send();
 ```
 
-O `Router` compara caminhos exatos. Por isso a remoção usa
-`DELETE /api/v1/instrumentos?codigo=8` em vez de `/instrumentos/8`. O controller
-lê o valor com `$request->input('codigo')`.
+O `Router` compara caminhos exatos. Por isso a atualização envia o código no
+corpo do `PUT` e a remoção usa `DELETE /api/v1/instrumentos?codigo=8` em vez de
+`/instrumentos/8`. O controller lê o valor com `$request->input('codigo')`.
+
+Em desenvolvimento, `public/index.php` é carregado pelo `router.php`; o
+`router.php` trata dos estáticos de `view/` e encaminha o resto para o front
+controller.
 
 ## Contrato de erro
 
@@ -185,6 +194,6 @@ de permissões é a mesma.
 
 ## O que ainda não existe
 
-- Rotas e controllers da API.
 - Página de erro HTML para pedidos que não são AJAX.
 - Parâmetros dinâmicos no `Router` (`/instrumentos/{codigo}`).
+- Endpoints das restantes páginas (discos, artistas, géneros, produção, logs).
