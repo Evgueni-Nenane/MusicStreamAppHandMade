@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artistas - DiscoGest</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../css/app.css">
+</head>
+<body class="bg-light text-dark">
+
+    <div id="app-nav"></div>
+
+    <div class="container pb-5">
+        <div id="alerta" class="alert d-none shadow-sm" role="alert"></div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h4 class="mb-0 fw-bold text-primary">Artistas</h4>
+                <small class="text-muted">Músicos, cantores e compositores do catálogo.</small>
+            </div>
+            <div class="d-flex gap-2">
+                <input type="search" id="busca" class="form-control form-control-sm" placeholder="Pesquisar artista...">
+                <button type="button" id="btn-novo" class="btn btn-primary btn-sm fw-semibold">
+                    <i class="bi bi-plus-lg me-1"></i>Novo
+                </button>
+            </div>
+        </div>
+
+        <ul class="nav nav-tabs mb-3" id="tabs-artistas" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" type="button" data-tipo="musico" role="tab">Músicos</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" type="button" data-tipo="cantor" role="tab">Cantores</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" type="button" data-tipo="compositor" role="tab">Compositores</button>
+            </li>
+        </ul>
+
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th>Apelido</th>
+                            <th id="th-artistico">Nome artístico</th>
+                            <th>Contacto</th>
+                            <th>Email</th>
+                            <th id="th-instrumentos">Instrumentos</th>
+                            <th class="text-end">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-artistas"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-artista" tabindex="-1" aria-labelledby="titulo-modal-artista" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <form id="form-artista" novalidate>
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title" id="titulo-modal-artista">Novo Artista</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="artista-codigo">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="artista-nome" class="form-label fw-semibold">Nome *</label>
+                                <input type="text" class="form-control" id="artista-nome" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="artista-apelido" class="form-label fw-semibold">Apelido</label>
+                                <input type="text" class="form-control" id="artista-apelido">
+                            </div>
+                            <div class="col-md-6" id="campo-artistico">
+                                <label for="artista-artistico" class="form-label fw-semibold">Nome artístico</label>
+                                <input type="text" class="form-control" id="artista-artistico">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="artista-contacto" class="form-label fw-semibold">Contacto</label>
+                                <input type="text" class="form-control" id="artista-contacto">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="artista-email" class="form-label fw-semibold">Email</label>
+                                <input type="email" class="form-control" id="artista-email">
+                            </div>
+                            <div class="col-md-6" id="campo-instrumentos">
+                                <label for="artista-instrumentos" class="form-label fw-semibold">Instrumentos</label>
+                                <select class="form-select" id="artista-instrumentos" multiple size="5"></select>
+                                <small class="text-muted">Use Ctrl/Cmd para selecionar vários.</small>
+                            </div>
+                        </div>
+                        <div id="erro-artista" class="alert alert-danger d-none mt-3" role="alert"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary fw-semibold">Guardar</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/ajax_handler.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/comum.js"></script>
+    <script src="../js/nav.js"></script>
+    <script src="../js/artistas.js"></script>
+</body>
+</html>
