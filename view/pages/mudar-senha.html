@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mudar Palavra-passe - DiscoGest</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../css/app.css">
+</head>
+<body class="bg-light text-dark">
+
+    <div id="app-nav"></div>
+
+    <div class="container pb-5">
+        <div id="alerta" class="alert d-none shadow-sm" role="alert"></div>
+
+        <div class="row justify-content-center">
+            <div class="col-md-7 col-lg-5">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 text-primary fw-bold">
+                            <i class="bi bi-key me-1"></i>Mudar Palavra-passe
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="form-senha" novalidate>
+                            <div class="mb-3">
+                                <label for="senha-atual" class="form-label fw-semibold">Palavra-passe atual *</label>
+                                <input type="password" class="form-control" id="senha-atual" autocomplete="current-password" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="senha-nova" class="form-label fw-semibold">Nova palavra-passe *</label>
+                                <input type="password" class="form-control" id="senha-nova" autocomplete="new-password" required>
+                                <small class="text-muted">Mínimo 8 caracteres, com letras e números.</small>
+                            </div>
+                            <div class="mb-3">
+                                <label for="senha-confirmar" class="form-label fw-semibold">Confirmar nova palavra-passe *</label>
+                                <input type="password" class="form-control" id="senha-confirmar" autocomplete="new-password" required>
+                            </div>
+                            <div id="erro-senha" class="alert alert-danger d-none" role="alert"></div>
+                            <div class="d-flex gap-2">
+                                <button type="submit" id="btn-guardar" class="btn btn-primary fw-semibold">
+                                    Alterar Palavra-passe
+                                </button>
+                                <a href="conta.html" class="btn btn-outline-secondary">Voltar à conta</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/ajax_handler.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/comum.js"></script>
+    <script src="../js/nav.js"></script>
+    <script src="../js/mudar-senha.js"></script>
+</body>
+</html>
