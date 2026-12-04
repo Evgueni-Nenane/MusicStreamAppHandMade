@@ -1,191 +1,174 @@
 /*
  * Página de instrumentos.
  *
- * 1. /auth/me decide se há sessão e quais as permissões.
- * 2. A lista vem de GET /instrumentos.
- * 3. Criar e remover usam POST e DELETE.
- *
- * Os botões são escondidos por permissão apenas para melhorar a experiência.
- * Quem tentar o pedido diretamente continua a receber 403 do middleware.
+ * CRUD simples sobre /instrumentos. As permissões escondem botões; o
+ * servidor continua a impor instrumentos.criar, editar e remover.
  */
-(function ($) {
+(function (window, $) {
     'use strict';
 
     var temporizadorBusca = null;
-    var temporizadorAlerta = null;
+    var cache = [];
 
-    function mostrarAlerta(tipo, mensagem) {
-        var $alerta = $('#alerta');
+    function modal(id) {
+        return window.bootstrap.Modal.getOrCreateInstance(document.getElementById(id));
+    }
 
-        $alerta
-            .removeClass('d-none alert-success alert-danger alert-info')
-            .addClass('alert-' + tipo)
-            .text(mensagem);
+    function mostrarErro(xhr, fallback) {
+        var detalhes = Comum.detalhesErro(xhr);
+        var mensagem = Comum.mensagemErro(xhr, fallback);
 
-        window.clearTimeout(temporizadorAlerta);
-        temporizadorAlerta = window.setTimeout(function () {
-            $alerta.addClass('d-none');
-        }, 4000);
+        if (detalhes && Object.keys(detalhes).length > 0) {
+            mensagem = $.map(detalhes, function (valor) {
+                return valor;
+            }).join(' ');
+        }
+
+        $('#erro-instrumento').removeClass('d-none').text(mensagem);
     }
 
     function aplicarPermissoes() {
         if (!Auth.pode('instrumentos.criar')) {
-            $('#card-novo').addClass('d-none');
-            $('#card-lista').removeClass('col-md-8').addClass('col-12');
-        }
-
-        if (!Auth.pode('instrumentos.remover')) {
-            $('#btn-remover').addClass('d-none');
+            $('#btn-novo').addClass('d-none');
         }
     }
 
-    function mostrarUtilizador() {
-        var utilizador = Auth.utilizador();
+    function renderizar(lista) {
+        var $corpo = $('#tabela-instrumentos').empty();
 
-        if (!utilizador) {
+        if (lista.length === 0) {
+            $('<tr>').append(
+                $('<td>', { colspan: 3 })
+                    .addClass('text-center text-muted py-4')
+                    .text('Nenhum instrumento encontrado.')
+            ).appendTo($corpo);
+
             return;
         }
 
-        var perfil = utilizador.perfil && utilizador.perfil.nome
-            ? utilizador.perfil.nome
-            : 'sem perfil';
+        $.each(lista, function (_, instrumento) {
+            var $linha = $('<tr>').attr('data-codigo', instrumento.codigo);
 
-        $('#utilizador-info').text(utilizador.nome + ' (' + perfil + ')');
-    }
+            $('<td>').text(instrumento.codigo).appendTo($linha);
+            $('<td>').addClass('fw-semibold').text(instrumento.nome).appendTo($linha);
 
-    function criarLinha(instrumento) {
-        var $linha = $('<tr>').addClass('linha-item');
+            var $acoes = $('<td>').addClass('text-end text-nowrap');
 
-        $('<td>').append(
-            $('<input>', {
-                type: 'radio',
-                name: 'sel',
-                class: 'form-check-input',
-                value: instrumento.codigo
-            })
-        ).appendTo($linha);
-
-        $('<td>').text(instrumento.codigo).appendTo($linha);
-        $('<td>').addClass('fw-semibold').text(instrumento.nome).appendTo($linha);
-
-        return $linha;
-    }
-
-    function carregar(q) {
-        var params = q ? { q: q } : {};
-
-        return Api.get('/instrumentos', params).done(function (resposta) {
-            var lista = resposta && resposta.dados ? resposta.dados : [];
-            var $corpo = $('#tabela-instrumentos').empty();
-
-            if (lista.length === 0) {
-                $('<tr>').append(
-                    $('<td>', { colspan: 3 })
-                        .addClass('text-center text-muted py-4')
-                        .text('Nenhum instrumento encontrado.')
-                ).appendTo($corpo);
-
-                return;
+            if (Auth.pode('instrumentos.editar')) {
+                $('<button>', { type: 'button', class: 'btn btn-outline-primary btn-sm me-1', title: 'Editar' })
+                    .html('<i class="bi bi-pencil"></i>')
+                    .attr('data-acao', 'editar')
+                    .appendTo($acoes);
             }
 
-            $.each(lista, function (_, instrumento) {
-                $corpo.append(criarLinha(instrumento));
-            });
+            if (Auth.pode('instrumentos.remover')) {
+                $('<button>', { type: 'button', class: 'btn btn-outline-danger btn-sm', title: 'Remover' })
+                    .html('<i class="bi bi-trash"></i>')
+                    .attr('data-acao', 'remover')
+                    .appendTo($acoes);
+            }
+
+            $acoes.appendTo($linha);
+            $corpo.append($linha);
         });
     }
 
-    function instrumentoSelecionado() {
-        var valor = $('input[name="sel"]:checked').val();
+    function carregar() {
+        var q = $.trim($('#busca').val());
+        var params = q !== '' ? { q: q } : {};
 
-        return valor ? parseInt(valor, 10) : null;
+        return Api.get('/instrumentos', params).done(function (resposta) {
+            cache = resposta && resposta.dados ? resposta.dados : [];
+            renderizar(cache);
+        }).fail(function (xhr) {
+            Comum.alerta('danger', Comum.mensagemErro(xhr, 'Não foi possível carregar os instrumentos.'));
+        });
+    }
+
+    function abrirNovo() {
+        $('#form-instrumento')[0].reset();
+        $('#instrumento-codigo').val('');
+        $('#erro-instrumento').addClass('d-none').text('');
+        $('#titulo-modal-instrumento').text('Novo Instrumento');
+        modal('modal-instrumento').show();
+    }
+
+    function abrirEdicao(codigo) {
+        var instrumento = null;
+
+        $.each(cache, function (_, item) {
+            if (item.codigo === codigo) {
+                instrumento = item;
+                return false;
+            }
+        });
+
+        if (!instrumento) {
+            return;
+        }
+
+        $('#form-instrumento')[0].reset();
+        $('#instrumento-codigo').val(instrumento.codigo);
+        $('#instrumento-nome').val(instrumento.nome);
+        $('#erro-instrumento').addClass('d-none').text('');
+        $('#titulo-modal-instrumento').text('Editar Instrumento');
+        modal('modal-instrumento').show();
+    }
+
+    function ligarEventos() {
+        $('#btn-novo').on('click', abrirNovo);
+
+        $('#tabela-instrumentos').on('click', 'button[data-acao]', function () {
+            var codigo = parseInt($(this).closest('tr').attr('data-codigo'), 10);
+
+            if ($(this).attr('data-acao') === 'editar') {
+                abrirEdicao(codigo);
+                return;
+            }
+
+            if (!window.confirm('Remover este instrumento?')) {
+                return;
+            }
+
+            Api.delete('/instrumentos', { codigo: codigo }).done(function () {
+                Comum.alerta('success', 'Instrumento removido.');
+                carregar();
+            }).fail(function (xhr) {
+                Comum.alerta('danger', Comum.mensagemErro(xhr, 'Não foi possível remover o instrumento.'));
+            });
+        });
+
+        $('#form-instrumento').on('submit', function (event) {
+            event.preventDefault();
+            $('#erro-instrumento').addClass('d-none').text('');
+
+            var nome = $.trim($('#instrumento-nome').val());
+            var codigo = $('#instrumento-codigo').val();
+            var pedido = codigo
+                ? Api.put('/instrumentos', { codigo: parseInt(codigo, 10), nome: nome })
+                : Api.post('/instrumentos', { nome: nome });
+
+            pedido.done(function () {
+                modal('modal-instrumento').hide();
+                Comum.alerta('success', codigo ? 'Instrumento atualizado.' : 'Instrumento criado.');
+                carregar();
+            }).fail(function (xhr) {
+                mostrarErro(xhr, 'Não foi possível guardar o instrumento.');
+            });
+        });
+
+        $('#busca').on('input', function () {
+            window.clearTimeout(temporizadorBusca);
+            temporizadorBusca = window.setTimeout(carregar, 300);
+        });
     }
 
     $(function () {
-        Auth.exigirSessao()
-            .done(function () {
-                mostrarUtilizador();
-                aplicarPermissoes();
-                carregar('');
-
-                $('#form-instrumento').on('submit', function (event) {
-                    event.preventDefault();
-
-                    var nome = $.trim($('#nome_instrumento').val());
-
-                    if (nome === '') {
-                        mostrarAlerta('danger', 'O nome do instrumento é obrigatório.');
-                        return;
-                    }
-
-                    Api.post('/instrumentos', { nome: nome })
-                        .done(function () {
-                            $('#nome_instrumento').val('');
-                            mostrarAlerta('success', 'Instrumento adicionado com sucesso.');
-                            carregar($.trim($('#busca').val()));
-                        })
-                        .fail(function (xhr) {
-                            var mensagem = xhr.responseJSON && xhr.responseJSON.mensagem
-                                ? xhr.responseJSON.mensagem
-                                : 'Não foi possível adicionar o instrumento.';
-
-                            mostrarAlerta('danger', mensagem);
-                        });
-                });
-
-                $('#btn-remover').on('click', function () {
-                    var id = instrumentoSelecionado();
-
-                    if (id === null) {
-                        mostrarAlerta('info', 'Selecione um instrumento primeiro.');
-                        return;
-                    }
-
-                    if (!window.confirm('Remover este instrumento?')) {
-                        return;
-                    }
-
-                    Api.delete('/instrumentos', { codigo: id })
-                        .done(function () {
-                            mostrarAlerta('success', 'Instrumento removido.');
-                            carregar($.trim($('#busca').val()));
-                        })
-                        .fail(function (xhr) {
-                            var mensagem = xhr.responseJSON && xhr.responseJSON.mensagem
-                                ? xhr.responseJSON.mensagem
-                                : 'Não foi possível remover o instrumento.';
-
-                            mostrarAlerta('danger', mensagem);
-                        });
-                });
-
-                $('#tabela-instrumentos').on('click', '.linha-item', function (event) {
-                    if (!$(event.target).is('input[type="radio"]')) {
-                        $(this).find('input[type="radio"]').prop('checked', true);
-                    }
-
-                    $('.linha-item').removeClass('table-primary');
-                    $(this).addClass('table-primary');
-                });
-
-                $('#busca').on('input', function () {
-                    var q = $.trim($(this).val());
-
-                    window.clearTimeout(temporizadorBusca);
-                    temporizadorBusca = window.setTimeout(function () {
-                        carregar(q);
-                    }, 300);
-                });
-
-                $('#btn-logout').on('click', function () {
-                    Api.post('/auth/logout').always(function () {
-                        window.location.href = 'login.html';
-                    });
-                });
-            })
-            .fail(function (xhr) {
-                if (xhr.status !== 401) {
-                    mostrarAlerta('danger', 'Não foi possível contactar a API. As rotas ainda não estão implementadas.');
-                }
-            });
+        Auth.exigirSessao().done(function () {
+            Nav.render();
+            aplicarPermissoes();
+            ligarEventos();
+            carregar();
+        });
     });
-})(jQuery);
+})(window, jQuery);
