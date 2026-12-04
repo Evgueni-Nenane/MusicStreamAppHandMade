@@ -1,9 +1,10 @@
 # Documentação
 
-Esta pasta explica a camada HTTP e o frontend AJAX do projeto.
+Esta pasta explica a camada HTTP, o frontend AJAX e os módulos da API.
 
 - [Middlewares](middlewares.md) — pipeline, ordem, erros e como acrescentar um middleware.
-- [Frontend e contrato AJAX](frontend-api.md) — páginas HTML, cliente `Api`, sessão, permissões e endpoints.
+- [Frontend e contrato AJAX](frontend-api.md) — páginas HTML, cliente `Api`, sessão, permissões e utilitários partilhados.
+- [Módulos da API](modulos.md) — recursos, corpos JSON, permissões e regras de negócio.
 - [Seed de teste](seed-teste.md) — utilizadores, vocabulário e catálogo de demonstração.
 
 ## Estado atual
@@ -14,11 +15,15 @@ Esta pasta explica a camada HTTP e o frontend AJAX do projeto.
 | `AutorizacaoService` e `AuthService` | Feito |
 | `Request`, `Response`, `HttpException` e `Router` | Feito |
 | Pipeline e middlewares | Feito |
-| Frontend de login e instrumentos em HTML + AJAX | Feito |
-| Rotas e controllers de auth e instrumentos | Feito |
-| Serviço de instrumentos e auditoria em `Logs` | Feito |
+| Frontend de login, catálogo, administração e conta | Feito |
+| Rotas e controllers de todos os módulos | Feito |
+| Serviços com validação e auditoria em `Logs` | Feito |
 | Router de desenvolvimento (`router.php`) | Feito |
 | Seed de teste completo | Feito |
+
+Os módulos disponíveis são autenticação, instrumentos, géneros, artistas,
+produção, discos, faixas, utilizadores, perfis/permissões, auditoria e conta do
+próprio utilizador.
 
 ## Como correr
 
@@ -58,3 +63,15 @@ de desenvolvimento; não usar este seed em produção.
 
 O detalhe dos dados criados, pré-requisitos e verificações está em
 [Seed de teste](seed-teste.md).
+
+## Perfis de teste
+
+| Perfil | Pode |
+|---|---|
+| Operador | Ler o catálogo; criar artistas, discos, faixas, instrumentos e produção; editar a própria conta e palavra-passe. |
+| SuperOperador | Gerir todo o catálogo (criar, editar e remover), sem utilizadores, perfis ou auditoria. |
+| Auditor | Ler o catálogo e a auditoria; editar a própria conta e palavra-passe. |
+| Administrador | Tudo, incluindo utilizadores, perfis, permissões e auditoria. |
+
+A matriz completa está na base de dados (`NivelPermissao`) e é devolvida por
+`GET /api/v1/auth/me` em `dados.permissoes`.

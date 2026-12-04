@@ -1,10 +1,8 @@
 # Frontend e contrato AJAX
 
-O frontend deixou de ser PHP. As páginas são HTML + Bootstrap + jQuery e não
-têm dados embutidos: tudo o que é dinâmico chega por AJAX.
-
-As rotas `/api/v1/...` descritas aqui já estão implementadas em
-`public/index.php`.
+O frontend é HTML + Bootstrap 5 + jQuery. As páginas não têm dados embutidos:
+tudo o que é dinâmico chega por AJAX a `/api/v1`. A referência completa dos
+recursos está em [Módulos da API](modulos.md).
 
 ## Estrutura
 
@@ -12,19 +10,52 @@ As rotas `/api/v1/...` descritas aqui já estão implementadas em
 view/
   pages/
     login.html
+    discos.html
+    artistas.html
+    producao.html
+    generos.html
     instrumentos.html
+    logs.html
+    administracao.html
+    conta.html
+    mudar-senha.html
   js/
-    api.js            cliente AJAX (endereço base e métodos)
-    ajax_handler.js   tratamento global de 401/403/500
-    auth.js           /auth/me, utilizador atual e permissões
-    login.js          submit do login
-    instrumentos.js   listar, criar e remover instrumentos
+    api.js             cliente AJAX (endereço base e métodos)
+    ajax_handler.js    tratamento global de 401/403/500
+    auth.js            /auth/me, utilizador atual e permissões
+    comum.js           alertas, erros, selects e formatação
+    nav.js             navbar comum filtrada por permissões
+    login.js           submit do login
+    discos.js          lista, detalhe e CRUD de discos e faixas
+    artistas.js        músicos, cantores e compositores
+    producao.js        produtores, gravadoras e editoras
+    generos.js         CRUD de géneros
+    instrumentos.js    CRUD de instrumentos
+    logs.js            auditoria com filtros e paginação
+    administracao.js   utilizadores, perfis e matriz de permissões
+    conta.js           dados pessoais do utilizador autenticado
+    mudar-senha.js     alteração da própria palavra-passe
   css/
-    app.css           pequenos ajustes sobre o Bootstrap
+    app.css            pequenos ajustes sobre o Bootstrap
 ```
 
-Os ficheiros antigos `login.php` e `instrumentos.php` foram substituídos pelas
-versões `.html`.
+As páginas `.php` antigas continuam no projeto como legado, mas a navegação
+nova usa apenas as páginas `.html`.
+
+## Páginas
+
+| Página | Funcionalidades |
+|---|---|
+| `login.html` | Login por email; em caso de sucesso segue para `discos.html`. |
+| `discos.html` | Pesquisa, detalhe, CRUD de discos e CRUD de faixas. |
+| `artistas.html` | Abas de músicos, cantores e compositores; CRUD. |
+| `producao.html` | Abas de produtores, gravadoras e editoras; CRUD. |
+| `generos.html` | Pesquisa e CRUD de géneros. |
+| `instrumentos.html` | Pesquisa e CRUD de instrumentos. |
+| `logs.html` | Filtros por texto e datas, paginação e total. |
+| `administracao.html` | Abas de utilizadores e de perfis/permissões. |
+| `conta.html` | Dados pessoais do próprio utilizador. |
+| `mudar-senha.html` | Confirmação da palavra-passe atual e definição da nova. |
 
 ## Como servir
 
@@ -47,25 +78,29 @@ http://127.0.0.1:8080/view/pages/login.html
 
 ## Ordem dos scripts
 
+Todas as páginas protegidas seguem esta ordem:
+
 ```html
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../js/api.js"></script>
 <script src="../js/ajax_handler.js"></script>
 <script src="../js/auth.js"></script>
-<script src="../js/instrumentos.js"></script>
+<script src="../js/comum.js"></script>
+<script src="../js/nav.js"></script>
+<script src="../js/nome-da-pagina.js"></script>
 ```
 
-`api.js` tem de vir antes de `auth.js` e das páginas. `ajax_handler.js` tem de
-vir depois do jQuery.
+`api.js` tem de vir antes de `auth.js`, `comum.js` e das páginas.
+`ajax_handler.js` tem de vir depois do jQuery. `nav.js` depende de `Auth`.
 
 ## Cliente `Api`
 
 ```js
-Api.get('/instrumentos', { q: 'viol' });   // GET /api/v1/instrumentos?q=viol
-Api.post('/instrumentos', { nome: 'Violino' });
-Api.put('/instrumentos', { codigo: 8, nome: 'Viola' });
-Api.delete('/instrumentos', { codigo: 8 });
+Api.get('/discos', { q: 'blues' });        // GET /api/v1/discos?q=blues
+Api.post('/discos', { titulo: 'Novo' });   // POST com corpo JSON
+Api.put('/discos', { codigo: 1, titulo: 'Atualizado' });
+Api.delete('/discos', { codigo: 1 });      // DELETE com query string
 ```
 
 Os pedidos com corpo enviam `Content-Type: application/json`. Os pedidos de
@@ -78,7 +113,7 @@ jQuery (`.done()`, `.fail()`, `.always()`).
 
 ```js
 Auth.exigirSessao();       // chama /auth/me; se 401, vai para login.html
-Auth.pode('instrumentos.criar');
+Auth.pode('discos.criar');
 Auth.utilizador();
 Auth.permissoes();
 ```
@@ -87,182 +122,72 @@ O fluxo de uma página protegida é:
 
 ```js
 Auth.exigirSessao().done(function () {
-    // esconder botões e carregar dados
+    Nav.render();
+    aplicarPermissoes();
+    ligarEventos();
+    carregar();
 });
 ```
 
-`Auth.pode()` serve apenas para esconder botões. A decisão real é feita pelo
-`AuthMiddleware` e pelo `PermissionMiddleware` no servidor. Quem chamar o
-endpoint diretamente continua a receber 401 ou 403.
+`Auth.pode()` serve apenas para esconder botões e colunas. A decisão real é
+feita pelo `AuthMiddleware` e pelo `PermissionMiddleware` no servidor. Quem
+chamar o endpoint diretamente continua a receber `401` ou `403`.
 
-## Endpoints de autenticação
+## Utilitários partilhados
 
-### `POST /api/v1/auth/login`
+`comum.js` concentra o que várias páginas repetiam:
 
-Público.
+```js
+Comum.alerta('success', 'Guardado.');
+Comum.mensagemErro(xhr, 'Não foi possível guardar.');
+Comum.detalhesErro(xhr);          // objeto campo -> mensagem
+Comum.preencherSelect($select, itens, valor, 'Escolha uma opção');
+Comum.preencherMultiplos($select, itens, valores);
+Comum.valoresMultiplos($select);  // devolve códigos como inteiros
+Comum.formatarPreco(valor);
+Comum.formatarData('2024-02-20');
+Comum.formatarHora('2024-02-20 10:30:00');
+Comum.textoOuTraco(valor);
+```
 
-```json
-{
-  "email": "admin@local.test",
-  "password": "a-palavra-passe"
+`nav.js` desenha a navbar em `#app-nav` e filtra os links pelas permissões
+efetivas. A página ativa é detetada pelo nome do ficheiro. O botão de saída
+chama `POST /auth/logout` e volta para `login.html`.
+
+## Tratamento de erros
+
+`ajax_handler.js` trata `401`, `403` e `500` em qualquer página:
+
+- `401`: termina a sessão local e redireciona para `login.html`.
+- `403`: mostra um alerta de permissão.
+- `500`: mostra uma mensagem genérica.
+
+O `422` é tratado pela própria página, porque só ela conhece os campos do
+formulário. O padrão é juntar as mensagens de `detalhes` e mostrá-las no
+formulário, sem fechar o modal:
+
+```js
+var detalhes = Comum.detalhesErro(xhr);
+var mensagem = Comum.mensagemErro(xhr, 'Não foi possível guardar.');
+
+if (detalhes && Object.keys(detalhes).length > 0) {
+    mensagem = $.map(detalhes, function (valor) { return valor; }).join(' ');
 }
+
+$('#erro-formulario').removeClass('d-none').text(mensagem);
 ```
 
-Resposta `200`:
+## Tabelas, abas e modais
 
-```json
-{
-  "ok": true,
-  "dados": {
-    "utilizador": {
-      "codigo": 1,
-      "nome": "Admin",
-      "apelido": "Local",
-      "username": "admin",
-      "email": "admin@local.test",
-      "perfil": { "codigo": 3, "nome": "Administrador" }
-    },
-    "permissoes": [
-      "instrumentos.ler",
-      "instrumentos.criar",
-      "instrumentos.remover"
-    ]
-  }
-}
-```
-
-Resposta `401`:
-
-```json
-{
-  "ok": false,
-  "erro": "CREDENCIAIS_INVALIDAS",
-  "mensagem": "Email ou palavra-passe inválidos.",
-  "detalhes": {}
-}
-```
-
-O contrato usa **email** porque `AuthService::login()` procura por email. Se
-mais tarde quiseres aceitar o `username`, é preciso alterar o serviço/DAO e
-este contrato.
-
-### `GET /api/v1/auth/me`
-
-Exige sessão. Devolve o mesmo objeto `dados` do login.
-
-- `200` com `utilizador` e `permissoes`.
-- `401 NAO_AUTENTICADO` sem sessão.
-
-### `POST /api/v1/auth/logout`
-
-Exige sessão. Termina a sessão e devolve `204` sem corpo.
-
-## Endpoints de instrumentos
-
-| Método | Endpoint | Permissão |
-|---|---|---|
-| `GET` | `/api/v1/instrumentos?q=` | `instrumentos.ler` |
-| `POST` | `/api/v1/instrumentos` | `instrumentos.criar` |
-| `PUT` | `/api/v1/instrumentos` | `instrumentos.editar` |
-| `DELETE` | `/api/v1/instrumentos?codigo=` | `instrumentos.remover` |
-
-### `GET /api/v1/instrumentos`
-
-```json
-{
-  "ok": true,
-  "dados": [
-    { "codigo": 1, "nome": "Violino" },
-    { "codigo": 2, "nome": "Piano" }
-  ]
-}
-```
-
-O parâmetro `q` é opcional e filtra por nome, sem distinguir maiúsculas.
-
-### `POST /api/v1/instrumentos`
-
-```json
-{ "nome": "Violino" }
-```
-
-Resposta `201`:
-
-```json
-{
-  "ok": true,
-  "dados": { "codigo": 8, "nome": "Violino" }
-}
-```
-
-Resposta `422`:
-
-```json
-{
-  "ok": false,
-  "erro": "DADOS_INVALIDOS",
-  "mensagem": "Corrija os campos indicados.",
-  "detalhes": { "nome": "O nome deve ter pelo menos 2 caracteres." }
-}
-```
-
-Resposta `409` quando o nome já existe:
-
-```json
-{
-  "ok": false,
-  "erro": "JA_EXISTE",
-  "mensagem": "Já existe um instrumento com este nome.",
-  "detalhes": { "nome": "Já existe um instrumento com este nome." }
-}
-```
-
-### `PUT /api/v1/instrumentos`
-
-Atualiza o nome de um instrumento existente. O código vai no corpo, porque o
-`Router` compara caminhos exatos e não suporta `/instrumentos/{codigo}`.
-
-```json
-{ "codigo": 8, "nome": "Viola" }
-```
-
-Resposta `200`:
-
-```json
-{
-  "ok": true,
-  "dados": { "codigo": 8, "nome": "Viola" }
-}
-```
-
-- `404 NAO_ENCONTRADO` se o instrumento não existir.
-- `409 JA_EXISTE` se o novo nome colidir com outro instrumento.
-- `422 DADOS_INVALIDOS` se o código ou o nome forem inválidos.
-
-### `DELETE /api/v1/instrumentos?codigo=8`
-
-- `204` sem corpo em caso de sucesso.
-- `404 NAO_ENCONTRADO` se o instrumento não existir.
-- `409 EM_USO` se o instrumento estiver associado a músicos.
-
-## Códigos de estado
-
-| Código | Significado | O que o frontend faz |
-|---|---|---|
-| `200` | Leitura com sucesso | Renderiza |
-| `201` | Criado | Limpa o formulário e recarrega |
-| `204` | Sucesso sem corpo | Recarrega |
-| `400` | JSON inválido | Mostra a mensagem |
-| `401` | Sem sessão | Vai para `login.html` |
-| `403` | Sem permissão | Alerta e não insiste |
-| `404` | Rota ou recurso não encontrado | Mostra a mensagem |
-| `405` | Método errado | Mostra a mensagem |
-| `409` | Conflito (nome duplicado ou registo em uso) | Mostra a mensagem |
-| `422` | Validação | Mostra os erros do formulário |
-| `500` | Erro interno | Mensagem genérica |
-
-O `ajax_handler.js` trata `401`, `403` e `500` em qualquer página. O `422` é
-tratado pela página, porque só ela conhece os campos do formulário.
+- As listas são construídas com elementos jQuery e `.text()`, não com
+  concatenação de HTML vindo do servidor.
+- As páginas com vários tipos usam abas e um único recurso com `tipo`:
+  `artistas.html` e `producao.html`.
+- `administracao.html` usa abas para utilizadores e perfis/permissões.
+- Os formulários de criação e edição vivem em modais do Bootstrap. O campo
+  `codigo` escondido decide entre `POST` e `PUT`.
+- A matriz de permissões é uma lista de checkboxes por módulo, com uma caixa
+  “Todos” por módulo.
 
 ## Segurança na renderização
 
@@ -270,26 +195,39 @@ Nunca inserir dados vindos do servidor com `.html()` ou `.append(string)`.
 Usar `.text()`:
 
 ```js
-$('<td>').text(instrumento.nome);
+$('<td>').text(disco.titulo);
 ```
 
-Assim um nome como `<img src=x onerror=...>` aparece como texto e não executa.
+Assim um título como `<img src=x onerror=...>` aparece como texto e não
+executa. As únicas exceções são fragmentos HTML estáticos criados pela própria
+página (ícones e cartões).
 
-## Como converter outra página
+## Endpoints
 
-1. Copiar o HTML e remover todo o PHP.
-2. Manter o Bootstrap e o CSS comum (`../css/app.css`).
-3. Dar `id` aos elementos que o JavaScript vai manipular.
-4. Incluir os scripts pela ordem indicada acima.
-5. Começar por `Auth.exigirSessao().done(...)`.
-6. Carregar a lista com `Api.get(...)` e renderizar com `.text()`.
-7. Esconder ações com `Auth.pode('recurso.acao')`.
-8. Tratar `422` no formulário e recarregar a lista em caso de sucesso.
-9. Acrescentar o contrato dos novos endpoints a este documento.
+O resumo das rotas e permissões:
 
-## O que ainda não existe
+| Recurso | Endpoints |
+|---|---|
+| Autenticação | `/auth/login`, `/auth/me`, `/auth/logout` |
+| Instrumentos | `/instrumentos` |
+| Géneros | `/generos` |
+| Artistas | `/artistas`, `/artistas/opcoes` |
+| Produção | `/producao`, `/producao/opcoes` |
+| Discos | `/discos`, `/discos/detalhe` |
+| Faixas | `/faixas`, `/faixas/detalhe` |
+| Utilizadores | `/utilizadores`, `/utilizadores/senha` |
+| Perfis | `/perfis`, `/perfis/permissoes`, `/permissoes` |
+| Auditoria | `/logs` |
+| Conta | `/conta`, `/conta/senha` |
 
-- Endpoints das restantes páginas (discos, artistas, géneros, produção, logs).
-- Página de erro para pedidos que não são AJAX.
-- Parâmetros dinâmicos no `Router`; por isso a atualização usa o código no
-  corpo e a remoção usa `?codigo=`.
+O contrato detalhado, os corpos JSON e as regras de negócio estão em
+[Módulos da API](modulos.md).
+
+## Limitações conhecidas
+
+- O `Router` não suporta parâmetros dinâmicos no caminho. Por isso os códigos
+  vão na query string ou no corpo, e não em `/discos/{codigo}`.
+- Não há CSRF. A sessão é protegida pelo cookie `PHPSESSID` e pela política de
+  mesma origem; um pedido cross-site com credenciais continua fora do âmbito
+  atual.
+- Não há página de erro dedicada para pedidos que não são AJAX.
