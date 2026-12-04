@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Produção - DiscoGest</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../css/app.css">
+</head>
+<body class="bg-light text-dark">
+
+    <div id="app-nav"></div>
+
+    <div class="container pb-5">
+        <div id="alerta" class="alert d-none shadow-sm" role="alert"></div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h4 class="mb-0 fw-bold text-primary">Produção</h4>
+                <small class="text-muted">Produtores, gravadoras e editoras.</small>
+            </div>
+            <div class="d-flex gap-2">
+                <input type="search" id="busca" class="form-control form-control-sm" placeholder="Pesquisar...">
+                <button type="button" id="btn-novo" class="btn btn-primary btn-sm fw-semibold">
+                    <i class="bi bi-plus-lg me-1"></i>Novo
+                </button>
+            </div>
+        </div>
+
+        <ul class="nav nav-tabs mb-3" id="tabs-producao" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" type="button" data-tipo="produtor" role="tab">Produtores</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" type="button" data-tipo="gravadora" role="tab">Gravadoras</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" type="button" data-tipo="editora" role="tab">Editoras</button>
+            </li>
+        </ul>
+
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th id="th-apelido">Apelido</th>
+                            <th id="th-artistico">Nome artístico</th>
+                            <th>Contacto</th>
+                            <th>Email</th>
+                            <th id="th-endereco">Endereço</th>
+                            <th class="text-end">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-producao"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-producao" tabindex="-1" aria-labelledby="titulo-modal-producao" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <form id="form-producao" novalidate>
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title" id="titulo-modal-producao">Nova Entidade</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="producao-codigo">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="producao-nome" class="form-label fw-semibold">Nome *</label>
+                                <input type="text" class="form-control" id="producao-nome" required>
+                            </div>
+                            <div class="col-md-6" id="campo-apelido">
+                                <label for="producao-apelido" class="form-label fw-semibold">Apelido</label>
+                                <input type="text" class="form-control" id="producao-apelido">
+                            </div>
+                            <div class="col-md-6" id="campo-artistico">
+                                <label for="producao-artistico" class="form-label fw-semibold">Nome artístico</label>
+                                <input type="text" class="form-control" id="producao-artistico">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="producao-contacto" class="form-label fw-semibold">Contacto</label>
+                                <input type="text" class="form-control" id="producao-contacto">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="producao-email" class="form-label fw-semibold">Email</label>
+                                <input type="email" class="form-control" id="producao-email">
+                            </div>
+                            <div class="col-md-6" id="campo-endereco">
+                                <label for="producao-endereco" class="form-label fw-semibold">Endereço</label>
+                                <input type="text" class="form-control" id="producao-endereco">
+                            </div>
+                        </div>
+                        <div id="erro-producao" class="alert alert-danger d-none mt-3" role="alert"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary fw-semibold">Guardar</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/ajax_handler.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/comum.js"></script>
+    <script src="../js/nav.js"></script>
+    <script src="../js/producao.js"></script>
+</body>
+</html>
