@@ -2,8 +2,8 @@
  * Página de login.
  *
  * O formulário não faz submit tradicional: envia JSON para /auth/login.
- * Em caso de sucesso, o servidor cria a sessão e a página segue para o
- * dashboard. Em caso de falha, mostra a mensagem devolvida pela API.
+ * Em caso de sucesso, o servidor cria a sessão e a página segue para a
+ * listagem de discos. Em caso de falha, mostra a mensagem devolvida pela API.
  */
 (function ($) {
     'use strict';
@@ -29,7 +29,7 @@
 
             Api.post('/auth/login', { email: email, password: password })
                 .done(function () {
-                    window.location.href = 'instrumentos.html';
+                    window.location.href = 'discos.html';
                 })
                 .fail(function (xhr) {
                     var mensagem = xhr.responseJSON && xhr.responseJSON.mensagem
