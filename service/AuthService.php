@@ -23,6 +23,9 @@
                 return false;
             }
 
+            // O hash não precisa de ficar guardado na sessão.
+            $utilizador->setPassword(null);
+
             Sessao::iniciar();
             Sessao::iniciarSessao($utilizador);
 
