@@ -1,0 +1,15 @@
+body {
+    background-color: #f8f9fa;
+}
+
+.linha-item {
+    cursor: pointer;
+}
+
+.card {
+    border-radius: 0.75rem;
+}
+
+.navbar-brand i {
+    vertical-align: -0.1em;
+}

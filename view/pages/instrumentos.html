@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instrumentos - DiscoGest</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../css/app.css">
+</head>
+<body class="bg-light text-dark">
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="listagemdiscos.php">
+                <i class="bi bi-disc me-2"></i>DiscoGest
+            </a>
+
+            <div class="d-flex align-items-center gap-2">
+                <span id="utilizador-info" class="navbar-text text-white-50 small me-2"></span>
+                <a href="listagemdiscos.php" class="btn btn-outline-light btn-sm">Discos</a>
+                <button type="button" id="btn-logout" class="btn btn-light btn-sm text-primary fw-semibold">
+                    Sair
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div id="alerta" class="alert d-none shadow-sm" role="alert"></div>
+
+        <div class="row g-4">
+            <div class="col-md-4" id="card-novo">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0 text-primary fw-bold">Novo Instrumento</h6>
+                    </div>
+                    <div class="card-body">
+                        <form id="form-instrumento" novalidate>
+                            <div class="mb-3">
+                                <label for="nome_instrumento" class="form-label fw-semibold">Nome do Instrumento</label>
+                                <input type="text" class="form-control" id="nome_instrumento" name="nome_instrumento" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 fw-semibold">Guardar</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8" id="card-lista">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center gap-2">
+                        <h6 class="mb-0 text-primary fw-bold">Instrumentos Registados</h6>
+                        <input type="search" id="busca" class="form-control form-control-sm w-auto" placeholder="Pesquisar...">
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-primary">
+                                    <tr>
+                                        <th style="width: 40px;"></th>
+                                        <th>ID</th>
+                                        <th>Nome do Instrumento</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabela-instrumentos"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="mt-3 pt-3 border-top">
+                            <button type="button" id="btn-remover" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-trash me-1"></i>Remover Selecionado
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/ajax_handler.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/instrumentos.js"></script>
+</body>
+</html>
