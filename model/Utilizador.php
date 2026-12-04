@@ -90,6 +90,7 @@
             return $this->email;
         }
         public function setEmail($email) {
+            $this->email = $email;
             return $this->email;
         }
         
