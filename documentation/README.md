@@ -31,3 +31,24 @@ Depois abrir `http://127.0.0.1:8080/view/pages/login.html`.
 O `router.php` serve os estáticos de `view/` e encaminha `/api/v1/...` para
 `public/index.php`. Sem ele, o servidor embutido do PHP não encontra as rotas
 da API.
+
+## Seed de teste
+
+Depois de aplicar o schema, o RBAC e o administrador inicial:
+
+```bash
+php database/seed_teste.php
+```
+
+O seed é idempotente e aditivo: pode correr várias vezes sem duplicar registos
+e não apaga dados existentes. Cria 12 instrumentos, 8 géneros e três
+utilizadores de teste, um por perfil de leitura/escrita:
+
+| Utilizador | Email | Perfil | Password |
+|---|---|---|---|
+| `operador` | `operador@local.test` | Operador | `Teste123!` |
+| `super` | `super@local.test` | SuperOperador | `Teste123!` |
+| `auditor` | `auditor@local.test` | Auditor | `Teste123!` |
+
+O administrador existente não é alterado. A password `Teste123!` é exclusiva
+de desenvolvimento; não usar este seed em produção.
